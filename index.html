@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Home Battery Buyer's Dashboard · Sydney</title>
+  <meta name="description" content="Compare home batteries available in Australia: price after rebate, capacity, power, backup switchover, warranty and more." />
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div>
+        <p class="eyebrow">Family research · Sydney, NSW</p>
+        <h1>Home Battery Buyer's Dashboard</h1>
+        <p class="lede">Compare batteries sold in Australia on what matters: real cost after rebates, how much energy they hold, how much power they deliver, how they behave in a blackout, and how long they're covered.</p>
+      </div>
+      <nav class="header-nav">
+        <a href="#browse">Browse</a>
+        <a href="#guide">Buyer's guide</a>
+        <a href="#about">About the data</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="assumptions" aria-labelledby="assump-h">
+      <div class="assump-head">
+        <h2 id="assump-h">Pricing assumptions</h2>
+        <p class="muted small">Listed prices are installed and <strong>before</strong> the federal Cheaper Home Batteries rebate. Adjust the rebate inputs to match current values; all "after rebate" figures update.</p>
+      </div>
+      <div class="assump-grid">
+        <label class="field">
+          <span>STC factor (STCs per usable kWh)</span>
+          <input type="number" id="stcFactor" step="0.1" min="0" />
+          <small>6.8 for May–Dec 2026. Drops every 6 months.</small>
+        </label>
+        <label class="field">
+          <span>STC price ($ each)</span>
+          <input type="number" id="stcPrice" step="1" min="0" />
+          <small>Installers typically use $36–40.</small>
+        </label>
+        <label class="field">
+          <span>Other incentives ($, flat)</span>
+          <input type="number" id="otherIncentive" step="50" min="0" />
+          <small>e.g. NSW PDRS / VPP sign-up bonus, if eligible.</small>
+        </label>
+        <label class="field check">
+          <input type="checkbox" id="tiered" />
+          <span>Apply tiered rebate (from 1 May 2026)<br /><small>100% for first 14 kWh, 60% for 14–28 kWh, 15% for 28–50 kWh</small></span>
+        </label>
+      </div>
+    </section>
+
+    <section id="browse" class="browse">
+      <aside class="filters" id="filters" aria-label="Filters">
+        <div class="filters-head">
+          <h2>Filters</h2>
+          <button class="link-btn" id="clearFilters" type="button">Reset</button>
+        </div>
+        <div id="filterControls"></div>
+      </aside>
+
+      <div class="results">
+        <div class="toolbar">
+          <input type="search" id="search" placeholder="Search brand, model, feature…" aria-label="Search" />
+          <label class="sort">
+            <span class="sr-only">Sort by</span>
+            <select id="sort" aria-label="Sort by"></select>
+          </label>
+          <div class="seg" role="group" aria-label="View">
+            <button type="button" data-view="cards" class="on">Cards</button>
+            <button type="button" data-view="table">Table</button>
+          </div>
+          <button type="button" class="btn ghost filters-toggle" id="filtersToggle">Filters</button>
+        </div>
+        <p class="count" id="count" aria-live="polite"></p>
+        <div id="results"></div>
+      </div>
+    </section>
+
+    <section id="guide" class="guide">
+      <h2>Buyer's guide: what the numbers mean</h2>
+      <div class="guide-grid">
+        <article>
+          <h3>Usable capacity (kWh) = how <em>long</em></h3>
+          <p>Energy stored. A typical Sydney home uses about <strong>15–20 kWh/day</strong>, with roughly <strong>8–12 kWh</strong> between sunset and morning. A 10 kWh battery usually covers evening and overnight use for an average home without ducted AC running all night.</p>
+          <p class="muted small">Rule of thumb: kWh ÷ average load (kW) = hours. Fridge + lights + Wi-Fi + TV ≈ 0.5 kW → 10 kWh lasts ~20 h in a blackout.</p>
+        </article>
+        <article>
+          <h3>Continuous power (kW) = how <em>much at once</em></h3>
+          <p>What it can run at the same time.</p>
+          <ul class="ticks">
+            <li><strong>3–4 kW:</strong> fridge, lights, TV, kettle <em>or</em> microwave</li>
+            <li><strong>5 kW:</strong> plus a split-system AC <em>or</em> oven (not both with the kettle)</li>
+            <li><strong>8–10 kW:</strong> most of the house, including ducted AC (3–5 kW) or induction cooking</li>
+            <li><strong>EV charging</strong> at 7 kW would use most of a 10 kW system</li>
+          </ul>
+        </article>
+        <article>
+          <h3>Peak / surge power = starting motors</h3>
+          <p>Short bursts (seconds) for things with motors or compressors: air-con, fridges, pool pumps, garage doors. A battery with weak surge can trip when the AC starts during a blackout even if the running load is fine.</p>
+        </article>
+        <article>
+          <h3>Switchover time = what a blackout feels like</h3>
+          <ul class="ticks">
+            <li><span class="dot good"></span><strong>≤ 20 ms:</strong> UPS-like. Lights don't flicker and PCs stay on.</li>
+            <li><span class="dot ok"></span><strong>20 ms – 1 s:</strong> a flicker. Most devices are fine, some reboot.</li>
+            <li><span class="dot bad"></span><strong>&gt; 1 s:</strong> a noticeable outage. Clocks reset and modems/PCs reboot.</li>
+          </ul>
+          <p class="muted small">Also check <em>what</em> is backed up: whole-home vs selected circuits.</p>
+        </article>
+        <article>
+          <h3>Chemistry</h3>
+          <p><strong>LFP</strong> (lithium iron phosphate) is the default today: more thermally stable, longer cycle life, cobalt-free, slightly heavier. <strong>NMC</strong> is more compact but has less thermal headroom. Sodium-ion is emerging but not yet mainstream for homes.</p>
+        </article>
+        <article>
+          <h3>Architecture</h3>
+          <ul class="ticks">
+            <li><strong>All-in-one:</strong> battery + hybrid inverter from one brand. Simplest warranty, usually best for new solar or replacing an old inverter.</li>
+            <li><strong>AC-coupled:</strong> has its own inverter. Easy to add to existing solar without touching it.</li>
+            <li><strong>Battery module:</strong> needs a separate compatible hybrid inverter. Flexible, but two warranties.</li>
+          </ul>
+        </article>
+        <article>
+          <h3>Warranty: years, cycles & retention</h3>
+          <p>Look at all three: <strong>years</strong>, a <strong>cycle or throughput cap</strong> (whichever comes first), and <strong>retained capacity</strong> at end of warranty (60% vs 70% matters). Daily cycling ≈ 365 cycles/yr, so 10 years ≈ 3,650 cycles. VPP participation can use extra cycles.</p>
+        </article>
+        <article>
+          <h3>Sydney-specific checks</h3>
+          <ul class="ticks">
+            <li><strong>Heat:</strong> western-facing walls in summer get hot. Choose a shaded spot; heat derates power and ages cells.</li>
+            <li><strong>Coastal homes:</strong> within ~1 km of surf, check salt-mist ratings and warranty exclusions.</li>
+            <li><strong>Install rules (AS/NZS 5139):</strong> not in habitable rooms, restrictions near exits/windows and under stairs.</li>
+            <li><strong>Network:</strong> Ausgrid / Endeavour / Essential may cap exports (often 5 kW/phase).</li>
+            <li><strong>Tariff:</strong> time-of-use or wholesale (Amber) plans make batteries pay back faster.</li>
+            <li><strong>Rebate:</strong> battery and installer must be on the CER/SAA approved lists.</li>
+          </ul>
+        </article>
+        <article>
+          <h3>Questions to ask installers</h3>
+          <ul class="ticks">
+            <li>Is the quote before or after STCs? Who claims them?</li>
+            <li>Whole-home or partial backup? Which circuits exactly?</li>
+            <li>Is a gateway / backup box / meter included?</li>
+            <li>Can my existing solar stay, or does the inverter change?</li>
+            <li>Which VPPs/retailers is this compatible with, and do I have to join one?</li>
+            <li>Who handles warranty claims: installer, brand, or both?</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="about" class="about">
+      <h2>About the data</h2>
+      <p>Data last reviewed <strong id="reviewed"></strong>. Specs come from manufacturer material and public Australian buyer guides. Prices are <strong>indicative installed ranges</strong> and vary a lot by installer, site and switchboard condition. Each battery has a confidence rating: <span class="conf conf-medium">medium</span> means it matches datasheets and known reviews, <span class="conf conf-low">low</span> means verify before relying on it. <strong>Always confirm against the current datasheet and at least three quotes.</strong></p>
+      <p>Not yet included (candidates to add): GoodWe Lynx Home, Sungrow SBH, EcoFlow PowerOcean, FranklinWH aPower 2, Redback, sonnen, Anker SOLIX. Edit <code>data/batteries.js</code> to add or correct entries.</p>
+      <p class="muted small">Shortlist and personal notes are saved in this browser only. Share a comparison with the "Copy link" button.</p>
+    </section>
+  </main>
+
+  <div class="tray" id="tray" hidden>
+    <div class="wrap tray-inner">
+      <div class="tray-items" id="trayItems"></div>
+      <div class="tray-actions">
+        <button class="link-btn" id="trayClear" type="button">Clear</button>
+        <button class="btn primary" id="trayCompare" type="button">Compare</button>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="compareDialog" class="modal wide">
+    <div class="modal-head">
+      <h2>Side-by-side comparison</h2>
+      <div class="modal-actions">
+        <label class="check inline"><input type="checkbox" id="diffOnly" /> <span>Differences only</span></label>
+        <button class="btn ghost" id="copyLink" type="button">Copy link</button>
+        <button class="btn" data-close type="button" aria-label="Close">✕</button>
+      </div>
+    </div>
+    <div class="modal-body" id="compareBody"></div>
+  </dialog>
+
+  <dialog id="detailDialog" class="modal">
+    <div class="modal-head">
+      <h2 id="detailTitle"></h2>
+      <div class="modal-actions">
+        <button class="btn" data-close type="button" aria-label="Close">✕</button>
+      </div>
+    </div>
+    <div class="modal-body" id="detailBody"></div>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p class="muted small">Not financial or electrical advice. Independent family research with no affiliation to any brand or installer.</p>
+    </div>
+  </footer>
+
+  <script src="data/batteries.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
