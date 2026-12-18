@@ -9,7 +9,7 @@
   };
 
   // ---------- state ----------
-  const DEFAULT_ASSUMP = { stcFactor: 6.8, stcPrice: 38, otherIncentive: 0, tiered: true };
+  const DEFAULT_ASSUMP = { stcFactor: 6.8, stcPrice: 38, otherIncentive: 0, tiered: true, basis: "installed", applyRebate: true };
   const assump = Object.assign({}, DEFAULT_ASSUMP, LS.get("assump", {}));
   const shortlist = new Set(LS.get("shortlist", []));
   const notes = LS.get("notes", {});
@@ -63,14 +63,21 @@
     return Math.floor(eligible * assump.stcFactor) * assump.stcPrice;
   }
 
+  function priceLabel() {
+    if (assump.basis === "retail") return "Retail (hardware only)";
+    return assump.applyRebate ? "Installed, after est. rebate" : "Installed, before rebate";
+  }
+
   function derive(b) {
     const u = b.base.usableKWh;
     const rebate = rebateFor(u) + (+assump.otherIncentive || 0);
-    const p = b.base.priceAUD;
-    const after = p ? [Math.max(0, p[0] - rebate), Math.max(0, p[1] - rebate)] : null;
+    const installed = b.base.installedAUD || null;
+    const retail = b.base.retailAUD || null;
+    const installedAfter = installed ? [Math.max(0, installed[0] - rebate), Math.max(0, installed[1] - rebate)] : null;
+    // "after" = the price on the currently selected basis (used for sort/filter/$ per kWh)
+    const after = assump.basis === "retail" ? retail : (assump.applyRebate ? installedAfter : installed);
     const afterMid = mid(after);
     const perKWh = afterMid != null ? afterMid / u : null;
-    const perKWhPre = p ? mid(p) / u : null;
     const ret = b.warranty.retentionPct ?? 70;
     const yrs = b.warranty.years || 10;
     let cycles = yrs * 365;
@@ -78,7 +85,7 @@
     const lifetimeKWh = u * cycles * ((1 + ret / 100) / 2);
     const lcos = afterMid != null ? (afterMid / lifetimeKWh) * 100 : null; // cents/kWh
     const expPerKWh = b.expansion && b.expansion.priceAUD ? mid(b.expansion.priceAUD) / b.expansion.kWh : null;
-    return { rebate, after, afterMid, perKWh, perKWhPre, lcos, expPerKWh, expandable: !!b.expansion };
+    return { rebate, installed, retail, installedAfter, after, afterMid, perKWh, lcos, expPerKWh, expandable: !!b.expansion };
   }
 
   // ---------- real-world annotations ----------
@@ -86,6 +93,7 @@
   function switchText(b) {
     const ms = b.switchoverMs;
     if (ms == null) return "Unknown / inverter-dependent";
+    if (ms === 0) return "0 ms · seamless";
     if (ms <= 20) return `≤ ${ms} ms · UPS-like`;
     if (ms < 1000) return `~${ms} ms · brief flicker`;
     return `~${fmtN(ms / 1000)} s · devices reboot`;
@@ -131,13 +139,20 @@
     return `<label class="toggle"><input type="checkbox" data-bool="${key}"><span>${title}${hint ? `<small>${hint}</small>` : ""}</span></label>`;
   }
 
-  const priceCeil = Math.ceil(Math.max(...DATA.map((b) => b.base.priceAUD ? b.base.priceAUD[1] : 0)) / 1000) * 1000;
+  const priceCeil = Math.ceil(Math.max(...DATA.flatMap((b) => [b.base.installedAUD, b.base.retailAUD].map((r) => r ? r[1] : 0))) / 1000) * 1000;
   const kwhCeil = Math.ceil(Math.max(...DATA.map((b) => b.base.usableKWh)));
   const maxKwhCeil = 70;
 
   function buildFilters() {
     $("#filterControls").innerHTML = [
-      rangeCtl("maxPrice", "Max price (after rebate)", 3000, priceCeil, 500),
+      `<fieldset class="fgroup pricing"><legend>Pricing</legend>
+        <div class="seg full" role="group" aria-label="Price basis">
+          <button type="button" data-basis="installed">Installed</button>
+          <button type="button" data-basis="retail">Retail</button>
+        </div>
+        <label class="toggle"><input type="checkbox" id="applyRebate"><span>Apply federal rebate<small>Installed prices only; needs an accredited installer</small></span></label>
+      </fieldset>`,
+      rangeCtl("maxPrice", "Max price (selected basis)", 3000, priceCeil, 500),
       rangeCtl("minKWh", "Min usable capacity (base)", 0, kwhCeil, 1),
       rangeCtl("minMaxKWh", "Can expand to at least", 0, maxKwhCeil, 5),
       rangeCtl("minKW", "Min continuous power", 0, 10, 1),
@@ -176,6 +191,14 @@
     document.querySelectorAll("[data-bool]").forEach((el) => { el.checked = !!filters[el.dataset.bool]; });
     document.querySelectorAll("[data-set]").forEach((el) => { el.checked = filters[el.dataset.set].has(el.value); });
     $("#search").value = filters.q;
+    syncPricingInputs();
+  }
+
+  function syncPricingInputs() {
+    document.querySelectorAll("button[data-basis]").forEach((el) => el.classList.toggle("on", el.dataset.basis === assump.basis));
+    const ar = $("#applyRebate");
+    if (ar) { ar.checked = assump.applyRebate; ar.disabled = assump.basis === "retail"; }
+    document.body.dataset.priceBasis = assump.basis;
   }
 
   function onFilterInput(e) {
@@ -223,7 +246,7 @@
 
   // ---------- sorting ----------
   const SORTS = [
-    ["afterMid", "Price after rebate (low → high)", (b, d) => d.afterMid, 1],
+    ["afterMid", "Price on selected basis (low → high)", (b, d) => d.afterMid, 1],
     ["perKWh", "$ per usable kWh (low → high)", (b, d) => d.perKWh, 1],
     ["lcos", "Cost per kWh over warranty (low → high)", (b, d) => d.lcos, 1],
     ["kwh", "Usable capacity (high → low)", (b) => b.base.usableKWh, -1],
@@ -255,6 +278,14 @@
       <span class="tag">${esc(b.brandCountry)}</span>
     </div>`;
   }
+  function priceAlt(b, d) {
+    const parts = [];
+    if (assump.basis !== "retail") parts.push(`Retail hardware: <strong>${d.retail ? range$(d.retail) : "n/a"}</strong>`);
+    if (assump.basis === "retail" || assump.applyRebate) parts.push(`Installed: <strong>${range$(d.installed)}</strong>`);
+    if (assump.basis === "retail" || !assump.applyRebate) parts.push(`After rebate: <strong>${range$(d.installedAfter)}</strong>`);
+    else parts.push(`Rebate: <strong>−${fmt$(d.rebate)}</strong>`);
+    return parts.map((p) => `<span>${p}</span>`).join("");
+  }
   function confBadge(b) { return `<span class="conf conf-${b.confidence}" title="Data confidence">${b.confidence} confidence</span>`; }
 
   function card({ b, d }) {
@@ -269,9 +300,12 @@
         <button class="star${star ? " on" : ""}" data-star="${b.id}" aria-pressed="${star}" title="${star ? "Remove from" : "Add to"} shortlist">${star ? "★" : "☆"}</button>
       </div>
       <p class="tagline">${esc(b.tagline)}</p>
+      ${b.notice ? `<p class="notice" title="${esc(b.notice)}">⚠ ${esc(b.notice.split(".")[0])}.</p>` : ""}
       <div class="price">
-        <span class="price-main">${range$(d.after)}</span>
-        <span class="muted small">after est. rebate (${fmt$(d.rebate)}) · ${esc(b.base.label)}</span>
+        <span class="price-label">${priceLabel()}</span>
+        <span class="price-main">${d.after ? range$(d.after) : "No public retail price"}</span>
+        <div class="price-alt">${priceAlt(b, d)}</div>
+        <span class="muted small">${esc(b.base.label)}</span>
       </div>
       <dl class="stats">
         <div><dt>Usable</dt><dd>${fmtN(b.base.usableKWh)} kWh</dd></div>
@@ -296,7 +330,9 @@
     const cols = [
       ["", (b) => `<input type="checkbox" data-compare="${b.id}" ${compare.includes(b.id) ? "checked" : ""} aria-label="Compare ${esc(b.model)}">`],
       ["Battery", (b) => `<button class="link-btn strong" data-detail="${b.id}">${esc(b.brand)} ${esc(b.model)}</button><div class="muted small">${esc(b.base.label)}</div>`],
-      ["After rebate", (b, d) => range$(d.after), "num"],
+      ["Retail (hardware)", (b, d) => d.retail ? range$(d.retail) : "—", "num"],
+      ["Installed", (b, d) => range$(d.installed), "num"],
+      ["Installed after rebate", (b, d) => range$(d.installedAfter), "num"],
       ["Usable kWh", (b) => fmtN(b.base.usableKWh), "num"],
       ["$/kWh", (b, d) => fmt$(d.perKWh), "num"],
       ["¢/kWh over warranty", (b, d) => d.lcos != null ? fmtN(d.lcos, 0) + "¢" : "—", "num"],
@@ -327,7 +363,7 @@
     } else {
       el.innerHTML = view === "table" ? table(list) : `<div class="grid">${list.map(card).join("")}</div>`;
     }
-    document.querySelectorAll(".seg button").forEach((b) => b.classList.toggle("on", b.dataset.view === view));
+    document.querySelectorAll(".seg [data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === view));
     renderTray();
   }
 
@@ -357,10 +393,12 @@
   const CMP_ROWS = [
     ["Cost", [
       ["Base configuration", (b) => esc(b.base.label)],
-      ["Price before rebate", (b) => range$(b.base.priceAUD), (b) => mid(b.base.priceAUD), "min"],
-      ["Est. rebate", (b, d) => fmt$(d.rebate), (b, d) => d.rebate, "max"],
-      ["Price after rebate", (b, d) => range$(d.after), (b, d) => d.afterMid, "min"],
-      ["$ per usable kWh (after rebate)", (b, d) => fmt$(d.perKWh), (b, d) => d.perKWh, "min"],
+      ["Retail (hardware only)", (b, d) => d.retail ? range$(d.retail) : "No public retail price", (b, d) => mid(d.retail), "min", "Supply price, no installation, no rebate."],
+      ["Retail notes", (b) => `<span class="small">${esc(b.retailNote || "")}</span>`],
+      ["Installed (before rebate)", (b, d) => range$(d.installed), (b, d) => mid(d.installed), "min"],
+      ["Est. federal rebate", (b, d) => fmt$(d.rebate), (b, d) => d.rebate, "max"],
+      ["Installed (after rebate)", (b, d) => range$(d.installedAfter), (b, d) => mid(d.installedAfter), "min"],
+      ["$ per usable kWh", (b, d) => fmt$(d.perKWh), (b, d) => d.perKWh, "min", "On the selected price basis."],
       ["Est. cost per kWh stored over warranty", (b, d) => d.lcos != null ? fmtN(d.lcos, 0) + "¢ / kWh" : "—", (b, d) => d.lcos, "min", "Assumes 1 cycle/day for the warranty period with average degradation. Compare with Sydney peak tariffs of ~35–55¢/kWh."]
     ]],
     ["Capacity & expansion", [
@@ -391,6 +429,7 @@
       ["Cycle life", (b) => b.cycleLife ? b.cycleLife.toLocaleString("en-AU") + " cycles" : "—", (b) => b.cycleLife, "max"],
       ["Warranty years", (b) => `${b.warranty.years} yrs`, (b) => b.warranty.years, "max"],
       ["Warranty cycles", (b) => b.warranty.cycles ? b.warranty.cycles.toLocaleString("en-AU") : "Not cycle-capped / throughput"],
+      ["Warranty throughput", (b) => b.warranty.throughputMWh ? b.warranty.throughputMWh + " MWh" : "—"],
       ["Retained capacity at end", (b) => b.warranty.retentionPct ? b.warranty.retentionPct + "%" : "—", (b) => b.warranty.retentionPct, "max"],
       ["Warranty notes", (b) => `<span class="small">${esc(b.warranty.note)}</span>`]
     ]],
@@ -410,6 +449,8 @@
       ["Features", (b) => `<ul class="mini">${b.features.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>`],
       ["Pros", (b) => `<ul class="mini pros">${b.pros.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>`],
       ["Cons", (b) => `<ul class="mini cons">${b.cons.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>`],
+      ["Alerts", (b) => b.notice ? `<span class="small notice-text">⚠ ${esc(b.notice)}</span>` : "—"],
+      ["Sources", (b) => b.links.map((l) => `<a class="small" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join("<br>")],
       ["Data confidence", (b) => confBadge(b)]
     ]]
   ];
@@ -458,13 +499,15 @@
     $("#detailBody").innerHTML = `
       <p class="tagline">${esc(b.tagline)}</p>
       ${chips(b)}
-      <div class="detail-price">
-        <div><span class="muted small">Before rebate</span><strong>${range$(b.base.priceAUD)}</strong></div>
+      ${b.notice ? `<p class="notice">⚠ ${esc(b.notice)}</p>` : ""}
+      <div class="detail-price five">
+        <div><span class="muted small">Retail (hardware)</span><strong>${d.retail ? range$(d.retail) : "n/a"}</strong></div>
+        <div><span class="muted small">Installed</span><strong>${range$(d.installed)}</strong></div>
         <div><span class="muted small">Est. rebate</span><strong>−${fmt$(d.rebate)}</strong></div>
-        <div><span class="muted small">After rebate</span><strong class="accent">${range$(d.after)}</strong></div>
-        <div><span class="muted small">$/usable kWh</span><strong>${fmt$(d.perKWh)}</strong></div>
+        <div><span class="muted small">Installed after rebate</span><strong class="accent">${range$(d.installedAfter)}</strong></div>
+        <div><span class="muted small">$/usable kWh (${assump.basis === "retail" ? "retail" : assump.applyRebate ? "after rebate" : "installed"})</span><strong>${fmt$(d.perKWh)}</strong></div>
       </div>
-      <p class="muted small">${esc(b.base.label)}</p>
+      <p class="muted small">${esc(b.base.label)}${b.retailNote ? " · " + esc(b.retailNote) : ""}</p>
 
       <h3>Real-world meaning</h3>
       <div class="meaning">
@@ -484,7 +527,7 @@
         ${row("Off-grid", esc(b.offGrid))}
         ${row("Round-trip efficiency", b.rtePct ? b.rtePct + "%" : "—")}
         ${row("Cycle life", `${b.cycleLife ? b.cycleLife.toLocaleString("en-AU") : "—"}<div class="muted small">${esc(b.cycleNote)}</div>`)}
-        ${row("Warranty", `${b.warranty.years} years${b.warranty.cycles ? " / " + b.warranty.cycles.toLocaleString("en-AU") + " cycles" : ""}${b.warranty.retentionPct ? " · " + b.warranty.retentionPct + "% retained" : ""}<div class="muted small">${esc(b.warranty.note)}</div>`)}
+        ${row("Warranty", `${b.warranty.years} years${b.warranty.cycles ? " / " + b.warranty.cycles.toLocaleString("en-AU") + " cycles" : ""}${b.warranty.throughputMWh ? " / " + b.warranty.throughputMWh + " MWh" : ""}${b.warranty.retentionPct ? " · " + b.warranty.retentionPct + "% retained" : ""}<div class="muted small">${esc(b.warranty.note)}</div>`)}
         ${row("Est. cost per kWh over warranty", d.lcos != null ? fmtN(d.lcos, 0) + "¢/kWh" : "—")}
         ${row("Weight", `${b.weightKg ? b.weightKg + " kg" : "—"}<div class="muted small">${esc(b.weightNote)}</div>`)}
         ${row("Dimensions", b.dimensionsMm ? esc(b.dimensionsMm) + " mm" : "—")}
@@ -555,8 +598,16 @@
     $("#search").addEventListener("input", (e) => { filters.q = e.target.value.trim(); render(); });
     $("#sort").addEventListener("change", (e) => { sortKey = e.target.value; render(); });
     $("#clearFilters").addEventListener("click", () => { filters = DEFAULT_FILTERS(); syncFilterInputs(); render(); });
+    $("#filterControls").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-basis]");
+      if (!btn) return;
+      assump.basis = btn.dataset.basis; LS.set("assump", assump); syncPricingInputs(); render();
+    });
+    $("#filterControls").addEventListener("change", (e) => {
+      if (e.target.id === "applyRebate") { assump.applyRebate = e.target.checked; LS.set("assump", assump); render(); }
+    });
     $("#filtersToggle").addEventListener("click", () => $("#filters").classList.toggle("open"));
-    document.querySelectorAll(".seg button").forEach((btn) => btn.addEventListener("click", () => { view = btn.dataset.view; LS.set("view", view); render(); }));
+    document.querySelectorAll(".seg [data-view]").forEach((btn) => btn.addEventListener("click", () => { view = btn.dataset.view; LS.set("view", view); render(); }));
 
     document.addEventListener("click", (e) => {
       const t = e.target.closest("[data-star],[data-detail],[data-uncompare],[data-close],#emptyReset");

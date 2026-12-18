@@ -3,6 +3,8 @@
 A static, no-build dashboard for comparing home batteries sold in Australia: price after the federal
 Cheaper Home Batteries rebate, capacity, expandability, power, blackout switchover, warranty and more.
 
+**Pricing:** each battery has a retail (hardware-only) price and a ball-park installed price. You choose which to compare, and toggle the federal Cheaper Home Batteries rebate on or off (tiered rules and STC values are editable).
+
 **Features:** filters (price, capacity, expandability, power, warranty, chemistry, architecture, backup type,
 mounting, country, UPS-like switchover, 3-phase), sorting, card and table views, side-by-side comparison
 of up to 4 batteries with "best" highlighting and a shareable link, a personal shortlist and notes
@@ -10,7 +12,7 @@ of up to 4 batteries with "best" highlighting and a shareable link, a personal s
 
 ## Editing the data
 All battery data lives in [`data/batteries.js`](data/batteries.js). Conventions are documented at the top of the file.
-Prices are **indicative installed ranges before the rebate**. Each entry has a `confidence` flag, so verify
+`base.retailAUD` is hardware only; `base.installedAUD` is installed before the rebate. Both are indicative ranges. Each entry has a `confidence` flag, so verify
 low-confidence entries against current datasheets and quotes.
 
 ## Run locally

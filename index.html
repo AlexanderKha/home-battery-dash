@@ -27,7 +27,7 @@
     <section class="assumptions" aria-labelledby="assump-h">
       <div class="assump-head">
         <h2 id="assump-h">Pricing assumptions</h2>
-        <p class="muted small">Listed prices are installed and <strong>before</strong> the federal Cheaper Home Batteries rebate. Adjust the rebate inputs to match current values; all "after rebate" figures update.</p>
+        <p class="muted small">Each battery has a <strong>retail (hardware-only)</strong> price and a ball-park <strong>installed</strong> price. Choose which one to compare, and switch the rebate on or off, in the <em>Pricing</em> filter. The inputs below set the federal Cheaper Home Batteries rebate estimate.</p>
       </div>
       <div class="assump-grid">
         <label class="field">
@@ -153,8 +153,9 @@
 
     <section id="about" class="about">
       <h2>About the data</h2>
-      <p>Data last reviewed <strong id="reviewed"></strong>. Specs come from manufacturer material and public Australian buyer guides. Prices are <strong>indicative installed ranges</strong> and vary a lot by installer, site and switchboard condition. Each battery has a confidence rating: <span class="conf conf-medium">medium</span> means it matches datasheets and known reviews, <span class="conf conf-low">low</span> means verify before relying on it. <strong>Always confirm against the current datasheet and at least three quotes.</strong></p>
-      <p>Not yet included (candidates to add): GoodWe Lynx Home, Sungrow SBH, EcoFlow PowerOcean, FranklinWH aPower 2, Redback, sonnen, Anker SOLIX. Edit <code>data/batteries.js</code> to add or correct entries.</p>
+      <p>Data last reviewed <strong id="reviewed"></strong>. Specs come from manufacturer material and public Australian buyer guides. Prices are <strong>indicative installed ranges</strong> and vary a lot by installer, site and switchboard condition. Each battery has a confidence rating: <span class="conf conf-high">high</span> = checked against the official datasheet, <span class="conf conf-medium">medium</span> = datasheet values via resellers/reviews, <span class="conf conf-low">low</span> = partial info, so verify before relying on it. <strong>Always confirm against the current datasheet and at least three quotes.</strong></p>
+      <p><strong>Retail vs installed:</strong> retail is the hardware-only supply price (battery plus required inverter/gateway). Many brands (Tesla, Sigenergy, Enphase, EcoFlow, Anker) are mostly sold through installers, so a retail price may be missing or only approximate. Installers buy at wholesale and claim the rebate for you, so an installed package often costs about the same as buying the hardware yourself. The rebate is only available with installation by an accredited installer.</p>
+      <p>Spec gaps were filled from manufacturer datasheets and product pages where available (December 2026). Each entry links to its sources. Edit <code>data/batteries.js</code> to add or correct entries.</p>
       <p class="muted small">Shortlist and personal notes are saved in this browser only. Share a comparison with the "Copy link" button.</p>
     </section>
   </main>

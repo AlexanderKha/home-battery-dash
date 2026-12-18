@@ -279,3 +279,17 @@ ul.cons li::marker { content: "− "; color: var(--bad); font-weight: 700; }
   .kv { grid-template-columns: 1fr; gap: 2px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+/* pricing basis + notices */
+.seg.full { display: flex; margin-bottom: 10px; }
+.seg.full button { flex: 1; }
+.pricing .toggle input:disabled + span { opacity: .5; }
+.price-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); font-weight: 700; }
+.price-alt { display: flex; flex-direction: column; gap: 1px; font-size: 13px; color: var(--ink-2); margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.price-alt strong { font-weight: 600; color: var(--ink); }
+.notice { margin: 0; font-size: 13px; background: #fdf0d5; color: #7a4f00; border-radius: 8px; padding: 6px 10px; }
+.notice-text { color: #9a5a00; }
+@media (prefers-color-scheme: dark) { .notice { background: #3a2f14; color: #f0c25c; } .notice-text { color: #f0c25c; } }
+.conf-high { background: var(--accent); color: var(--accent-ink); }
+.detail-price.five { grid-template-columns: repeat(5, 1fr); }
+@media (max-width: 900px) { .detail-price.five { grid-template-columns: repeat(2, 1fr); } }
