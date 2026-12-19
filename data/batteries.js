@@ -501,6 +501,7 @@ window.BATTERIES = [
     vppSupport: "limited",
     vppNote: "Limited VPP support.",
     features: ["Module-level optimisers (mix old & new modules)", "FusionSolar app"],
+    notice: "SolarQuotes reports Huawei-branded inverters and batteries have not been sold in Australia since Feb 2024; iStore sells a near-identical battery. Check availability and local warranty support before choosing.",
     pros: ["Clean modular design", "Mix 5 and 6.9 kWh modules"],
     cons: ["Slow switchover with Backup Box-B1", "Limited VPP options", "AU-specific datasheet hard to find"],
     links: [
@@ -883,7 +884,7 @@ window.BATTERIES = [
     id: "sonnen-evo",
     brand: "sonnen",
     model: "sonnenBatterie Evo",
-    tagline: "German AC-coupled battery with 10,000-cycle warranty",
+    tagline: "German AC-coupled battery; AU company in administration (Oct 2026)",
     brandCountry: "Germany",
     madeIn: "Check",
     chemistry: "LFP",
@@ -926,8 +927,10 @@ window.BATTERIES = [
     features: ["Strong surge (7 kVA / 60 s)", "AS/NZS 5139 compliant enclosure"],
     pros: ["High cycle warranty", "Good surge for motors"],
     cons: ["Limited public spec data", "Pricier per kWh"],
+    notice: "Sonnen Australia entered voluntary administration on 20 Oct 2026 (parent sonnen GmbH also reportedly filed for insolvency). The 10-year warranty, sonnenFlat/VPP plans, app and firmware support are uncertain. Avoid buying new until resolved.",
     links: [
-      { label: "Energy Matters review", url: "https://www.energymatters.com.au/?p=127345" }
+      { label: "Energy Matters review", url: "https://www.energymatters.com.au/?p=127345" },
+      { label: "Administration: what owners should do", url: "https://www.energymatters.com.au/renewable-news/sonnen-australia-administration-what-to-do/" }
     ],
     confidence: "low"
   },

@@ -18,6 +18,7 @@
       <nav class="header-nav">
         <a href="#browse">Browse</a>
         <a href="#guide">Buyer's guide</a>
+        <a href="#reviews">Review sources</a>
         <a href="#about">About the data</a>
       </nav>
     </div>
@@ -151,6 +152,14 @@
       </div>
     </section>
 
+    <section id="reviews" class="guide">
+      <h2>Where the reviews come from</h2>
+      <p class="muted">Each battery's detail page lists 2–6 review links, labelled by type. <strong>Review coverage</strong> counts the different publishers with an expert, owner, hands-on or lab review: <span class="cov cov-strong">Well reviewed</span> = 3+, <span class="cov cov-some">Some reviews</span> = 2, <span class="cov cov-thin">Thin coverage</span> = 0–1. Most Australian review sites earn money from installer referrals, so weigh them accordingly.</p>
+      <div class="guide-grid" id="sourceCards"></div>
+      <h3 style="margin-top:20px">Independent testing & rankings</h3>
+      <div id="generalReviews"></div>
+    </section>
+
     <section id="about" class="about">
       <h2>About the data</h2>
       <p>Data last reviewed <strong id="reviewed"></strong>. Specs come from manufacturer material and public Australian buyer guides. Prices are <strong>indicative installed ranges</strong> and vary a lot by installer, site and switchboard condition. Each battery has a confidence rating: <span class="conf conf-high">high</span> = checked against the official datasheet, <span class="conf conf-medium">medium</span> = datasheet values via resellers/reviews, <span class="conf conf-low">low</span> = partial info, so verify before relying on it. <strong>Always confirm against the current datasheet and at least three quotes.</strong></p>
@@ -199,6 +208,7 @@
   </footer>
 
   <script src="data/batteries.js"></script>
+  <script src="data/reviews.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

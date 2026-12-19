@@ -15,6 +15,9 @@ All battery data lives in [`data/batteries.js`](data/batteries.js). Conventions 
 `base.retailAUD` is hardware only; `base.installedAUD` is installed before the rebate. Both are indicative ranges. Each entry has a `confidence` flag, so verify
 low-confidence entries against current datasheets and quotes.
 
+## Review sources
+Review links per battery live in [`data/reviews.js`](data/reviews.js). Each link is labelled by type (expert, owners, hands-on, lab test, comparison, news, alert). A battery's **review coverage** is the number of different publishers with expert, owner, hands-on or lab reviews (3+ well reviewed, 2 some, 0–1 thin).
+
 ## Run locally
 Open `index.html` in a browser (no server needed), or run `npx serve .`.
 

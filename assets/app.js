@@ -2,6 +2,28 @@
   "use strict";
 
   const DATA = (window.BATTERIES || []).slice();
+  const REVIEWS = window.REVIEWS || {};
+  const REVIEW_SOURCES = window.REVIEW_SOURCES || {};
+  const REVIEW_TYPES = { expert: "Expert review", owners: "Owner reviews", "hands-on": "Hands-on", test: "Lab test", comparison: "Comparison", news: "News", alert: "Alert" };
+  const COVERAGE = { strong: "Well reviewed", some: "Some reviews", thin: "Thin coverage" };
+  function reviewsFor(b) { return REVIEWS[b.id] || []; }
+  function coverage(b) {
+    const pubs = new Set(reviewsFor(b).filter((r) => ["expert", "owners", "hands-on", "test"].includes(r.type)).map((r) => r.source));
+    return { n: pubs.size, level: pubs.size >= 3 ? "strong" : pubs.size === 2 ? "some" : "thin" };
+  }
+  function coverageBadge(b) {
+    const c = coverage(b);
+    return `<span class="cov cov-${c.level}" title="${c.n} independent publisher${c.n === 1 ? "" : "s"} with reviews">${COVERAGE[c.level]}</span>`;
+  }
+  function reviewList(b, compact) {
+    const list = reviewsFor(b);
+    if (!list.length) return `<span class="muted small">No reviews found yet.</span>`;
+    return `<ul class="reviews${compact ? " compact" : ""}">${list.map((r) => `<li>
+      <span class="rtype rtype-${r.type}">${REVIEW_TYPES[r.type] || r.type}</span>
+      <a href="${esc(r.url)}" target="_blank" rel="noopener">${compact ? esc(r.source) : esc(r.title)} ↗</a>
+      ${compact ? "" : `<span class="muted small"> · ${esc(r.source)}${REVIEW_SOURCES[r.source] ? ` (${esc(REVIEW_SOURCES[r.source].kind)})` : ""}${r.note ? ". " + esc(r.note) : ""}</span>`}
+    </li>`).join("")}</ul>`;
+  }
   const MAX_COMPARE = 4;
   const LS = {
     get(k, d) { try { const v = localStorage.getItem("hbd:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -33,7 +55,8 @@
     outdoor: false,
     threePhase: false,
     expandable: false,
-    shortlistOnly: false
+    shortlistOnly: false,
+    coverage: new Set()
   });
   let filters = DEFAULT_FILTERS();
 
@@ -168,6 +191,7 @@
       chipGroup("architecture", "Architecture", Object.entries(LABELS.architecture)),
       chipGroup("backup", "Backup type", Object.entries(LABELS.backup)),
       chipGroup("mounting", "Mounting", allMounting.map((m) => [m, m])),
+      chipGroup("coverage", "Review coverage", Object.entries(COVERAGE)),
       chipGroup("country", "Brand country", allCountries.map((c) => [c, c]))
     ].join("");
     syncFilterInputs();
@@ -241,6 +265,7 @@
     if (f.threePhase && !b.threePhase) return false;
     if (f.expandable && !b.expansion) return false;
     if (f.shortlistOnly && !shortlist.has(b.id)) return false;
+    if (f.coverage.size && !f.coverage.has(coverage(b).level)) return false;
     return true;
   }
 
@@ -255,6 +280,7 @@
     ["switch", "Switchover time (fast → slow)", (b) => b.switchoverMs, 1],
     ["warranty", "Warranty years (high → low)", (b) => b.warranty.years, -1],
     ["weight", "Weight per unit (light → heavy)", (b) => b.weightKg, 1],
+    ["reviews", "Review coverage (most → least)", (b) => coverage(b).n, -1],
     ["brand", "Brand (A → Z)", (b) => b.brand.toLowerCase(), 1]
   ];
   function sortList(list) {
@@ -317,7 +343,7 @@
       </dl>
       ${chips(b)}
       <div class="card-foot">
-        ${confBadge(b)}
+        <div class="badges">${confBadge(b)}${coverageBadge(b)}</div>
         <div class="card-actions">
           <button class="btn ghost" data-detail="${b.id}">Details</button>
           <label class="cmp-check"><input type="checkbox" data-compare="${b.id}" ${inCmp ? "checked" : ""}> Compare</label>
@@ -345,6 +371,7 @@
       ["Warranty", (b) => `${b.warranty.years} yrs${b.warranty.retentionPct ? " / " + b.warranty.retentionPct + "%" : ""}`],
       ["Weight", (b) => b.weightKg ? b.weightKg + " kg" : "—", "num"],
       ["Country", (b) => esc(b.brandCountry)],
+      ["Reviews", (b) => coverageBadge(b)],
       ["★", (b) => `<button class="star sm${shortlist.has(b.id) ? " on" : ""}" data-star="${b.id}" aria-label="Shortlist">${shortlist.has(b.id) ? "★" : "☆"}</button>`]
     ];
     return `<div class="table-wrap"><table class="data">
@@ -452,6 +479,10 @@
       ["Alerts", (b) => b.notice ? `<span class="small notice-text">⚠ ${esc(b.notice)}</span>` : "—"],
       ["Sources", (b) => b.links.map((l) => `<a class="small" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join("<br>")],
       ["Data confidence", (b) => confBadge(b)]
+    ]],
+    ["Reviews", [
+      ["Review coverage", (b) => coverageBadge(b), (b) => coverage(b).n, "max", "Number of different publishers with expert, owner, hands-on or lab reviews."],
+      ["Review links", (b) => reviewList(b, true)]
     ]]
   ];
 
@@ -545,6 +576,9 @@
         <div><h3>Pros & cons</h3><ul class="mini pros">${b.pros.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><ul class="mini cons">${b.cons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
       </div>
 
+      <h3>Reviews ${coverageBadge(b)}</h3>
+      ${reviewList(b, false)}
+
       <h3>My notes <span class="muted small">(saved in this browser)</span></h3>
       <textarea class="notes" data-notes="${b.id}" rows="3" placeholder="Quotes received, installer comments, questions…">${esc(notes[b.id] || "")}</textarea>
 
@@ -587,6 +621,10 @@
 
   function init() {
     $("#reviewed").textContent = new Date(window.DATA_REVIEWED || Date.now()).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" });
+    const sc = $("#sourceCards");
+    if (sc) sc.innerHTML = Object.entries(REVIEW_SOURCES).map(([name, v]) => `<article><h3>${esc(name)}</h3><p><strong>${esc(v.kind)}</strong></p><p class="muted small">${esc(v.note)}</p></article>`).join("");
+    const gr = $("#generalReviews");
+    if (gr) gr.innerHTML = `<ul class="reviews">${(window.GENERAL_REVIEWS || []).map((r) => `<li><span class="rtype rtype-${r.type}">${REVIEW_TYPES[r.type]}</span> <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)} ↗</a> <span class="muted small">· ${esc(r.source)}</span></li>`).join("")}</ul>`;
     $("#sort").innerHTML = SORTS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
     $("#sort").value = sortKey;
     initAssumptions();
